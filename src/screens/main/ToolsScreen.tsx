@@ -25,6 +25,15 @@ export default function ToolsScreen({ navigation }: any) {
       case 'breath':
         navigation.navigate('Breathing');
         break;
+      case 'woodenFish':
+        navigation.navigate('WoodenFish');
+        break;
+      case 'canvas':
+        navigation.navigate('MoodCanvas');
+        break;
+      case 'answerBook':
+        navigation.navigate('AnswerBook');
+        break;
       default:
         toast.show(t('tools.comingSoon'), { type: 'info' });
     }
@@ -46,7 +55,7 @@ export default function ToolsScreen({ navigation }: any) {
               style={[styles.card, { backgroundColor: tool.bg }]}
             >
               <View style={styles.iconWrapper}>
-                <Icon size={32} color={COLORS.text} />
+                <Icon size={32} color={tool.color} />
               </View>
               <Text style={styles.cardTitle}>{title}</Text>
               <Text style={styles.cardDesc}>{desc}</Text>

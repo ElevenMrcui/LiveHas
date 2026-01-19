@@ -3,11 +3,12 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAuth } from '../context/AuthContext';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import { Heart, Grid, User, Activity, Coffee } from 'lucide-react-native';
 import { COLORS } from '../constants/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import '../i18n';
 
 import LanguageSelectionScreen from '../screens/LanguageSelectionScreen';
@@ -21,6 +22,9 @@ import PostCreateScreen from '../screens/main/PostCreateScreen';
 import PostDetailScreen from '../screens/main/PostDetailScreen';
 import BreathingScreen from '../screens/tools/BreathingScreen';
 import WhiteNoiseScreen from '../screens/tools/WhiteNoiseScreen';
+import WoodenFishScreen from '../screens/tools/WoodenFishScreen';
+import MoodCanvasScreen from '../screens/tools/MoodCanvasScreen';
+import AnswerBookScreen from '../screens/tools/AnswerBookScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -36,6 +40,14 @@ function AuthNavigator() {
 
 function MainTabNavigator() {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+
+  const baseHeight = 60;
+  const minBottomPad = 12;
+  const tabBarPaddingBottom = Math.max(insets.bottom, minBottomPad);
+  const tabBarHeight = baseHeight + tabBarPaddingBottom;
+  const tabBarPaddingTop = 6;
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -56,9 +68,31 @@ function MainTabNavigator() {
         },
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.textSecondary,
+        tabBarHideOnKeyboard: Platform.OS !== 'web',
         tabBarStyle: {
             borderTopColor: COLORS.border,
+            borderTopWidth: 1,
             backgroundColor: COLORS.card,
+            height: tabBarHeight,
+            paddingBottom: tabBarPaddingBottom,
+            paddingTop: tabBarPaddingTop,
+            paddingHorizontal: 6,
+        },
+        tabBarItemStyle: {
+          justifyContent: 'center',
+          paddingVertical: 0,
+          paddingTop: 0,
+          paddingBottom: 8,
+        },
+        tabBarIconStyle: {
+          marginTop: -2,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '600',
+          lineHeight: 13,
+          marginTop: -2,
+          ...(Platform.OS === 'android' ? { includeFontPadding: false } : null),
         },
         headerStyle: {
             backgroundColor: COLORS.card,
@@ -111,6 +145,39 @@ function MainStackNavigator() {
             },
             headerTintColor: COLORS.white,
         }} 
+      />
+      <Stack.Screen
+        name="WoodenFish"
+        component={WoodenFishScreen}
+        options={{
+          title: t('tools.woodenFish.title'),
+          headerStyle: {
+            backgroundColor: COLORS.card,
+          },
+          headerTintColor: COLORS.text,
+        }}
+      />
+      <Stack.Screen
+        name="MoodCanvas"
+        component={MoodCanvasScreen}
+        options={{
+          title: t('tools.canvas.title'),
+          headerStyle: {
+            backgroundColor: COLORS.card,
+          },
+          headerTintColor: COLORS.text,
+        }}
+      />
+      <Stack.Screen
+        name="AnswerBook"
+        component={AnswerBookScreen}
+        options={{
+          title: t('tools.answerBook.title'),
+          headerStyle: {
+            backgroundColor: COLORS.card,
+          },
+          headerTintColor: COLORS.text,
+        }}
       />
       <Stack.Screen 
         name="WhiteNoise" 

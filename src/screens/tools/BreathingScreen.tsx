@@ -10,60 +10,92 @@ const EXHALE_TIME = 4000;
 export default function BreathingScreen() {
   const { t } = useTranslation();
   const scaleAnim = useRef(new Animated.Value(1)).current;
-  const [instruction, setInstruction] = useState(t('tools.breath.inhale'));
+  const [instruction, setInstruction] = useState(t('tools.breath.ready'));
   const [isActive, setIsActive] = useState(false);
+  const cycleIdRef = useRef(0);
+  const isActiveRef = useRef(false);
+  const isMountedRef = useRef(false);
+  const holdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const safeSetInstruction = (text: string) => {
+    if (isMountedRef.current) setInstruction(text);
+  };
 
   const startBreathing = () => {
+    if (isActiveRef.current) return;
     setIsActive(true);
-    runBreathingCycle();
   };
 
   const stopBreathing = () => {
+    cycleIdRef.current += 1;
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+
     setIsActive(false);
     scaleAnim.stopAnimation();
     scaleAnim.setValue(1);
-    setInstruction(t('tools.breath.ready'));
+    safeSetInstruction(t('tools.breath.ready'));
   };
 
-  const runBreathingCycle = () => {
-    if (!isActive) return;
+  const runBreathingCycle = (cycleId: number) => {
+    if (!isActiveRef.current || cycleId !== cycleIdRef.current) return;
 
-    setInstruction(t('tools.breath.inhale'));
+    safeSetInstruction(t('tools.breath.inhale'));
     Animated.timing(scaleAnim, {
       toValue: 1.5,
       duration: INHALE_TIME,
       easing: Easing.inOut(Easing.ease),
       useNativeDriver: true,
     }).start(({ finished }) => {
-      if (!finished || !isActive) return;
+      if (!finished || !isActiveRef.current || cycleId !== cycleIdRef.current) return;
 
-      setInstruction(t('tools.breath.hold'));
-      setTimeout(() => {
-        if (!isActive) return;
+      safeSetInstruction(t('tools.breath.hold'));
+      holdTimeoutRef.current = setTimeout(() => {
+        holdTimeoutRef.current = null;
+        if (!isActiveRef.current || cycleId !== cycleIdRef.current) return;
 
-        setInstruction(t('tools.breath.exhale'));
+        safeSetInstruction(t('tools.breath.exhale'));
         Animated.timing(scaleAnim, {
           toValue: 1,
           duration: EXHALE_TIME,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }).start(({ finished }) => {
-          if (finished && isActive) {
-            runBreathingCycle();
-          }
+          if (!finished) return;
+          if (!isActiveRef.current || cycleId !== cycleIdRef.current) return;
+          runBreathingCycle(cycleId);
         });
       }, HOLD_TIME);
     });
   };
 
   useEffect(() => {
-    if (isActive) {
-      runBreathingCycle();
-    }
+    isMountedRef.current = true;
     return () => {
-      stopBreathing();
+      isMountedRef.current = false;
+      cycleIdRef.current += 1;
+      if (holdTimeoutRef.current) {
+        clearTimeout(holdTimeoutRef.current);
+        holdTimeoutRef.current = null;
+      }
+      scaleAnim.stopAnimation();
     };
+  }, [scaleAnim]);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
   }, [isActive]);
+
+  useEffect(() => {
+    if (isActive) {
+      cycleIdRef.current += 1;
+      runBreathingCycle(cycleIdRef.current);
+    } else {
+      safeSetInstruction(t('tools.breath.ready'));
+    }
+  }, [isActive, t]);
 
   return (
     <View style={styles.container}>

@@ -39,7 +39,7 @@ export default {
   },
   tab: {
     checkIn: "活着",
-    feed: "广场",
+    feed: "树洞",
     tools: "解压舱",
     profile: "我的",
   },
@@ -51,7 +51,7 @@ export default {
     continuous: "已连续签到 {{days}} 天",
     shareScript: "分享剧本",
     sharePoster: "分享海报",
-    livingIt: "LivingIt",
+    livingIt: "LiveHas",
     timeGood: "给生活一个深呼吸。",
     quotes: [
       "活着本身就是一种胜利。",
@@ -63,6 +63,7 @@ export default {
   feed: {
     createPost: "发布动态",
     shareThoughts: "分享你的想法...",
+    subtitle: "给陌生的自己一点安慰",
     addImage: "添加图片",
     post: "发布",
     noContent: "请添加一些内容或图片",
@@ -74,6 +75,7 @@ export default {
   },
   tools: {
     header: "减压工具箱",
+    comingSoon: "敬请期待",
     breath: {
       title: "呼吸灯",
       desc: "深呼吸，慢成长",
@@ -84,9 +86,45 @@ export default {
       exhale: "呼气...",
       ready: "准备好呼吸了吗？",
     },
+    woodenFish: {
+      title: "电子木鱼",
+      desc: "敲一敲，把烦恼敲走",
+      tap: "敲一下",
+      today: "今日",
+      total: "累计",
+      resetToday: "清零今日次数",
+      resetDone: "已清零",
+    },
     canvas: {
       title: "心情涂鸦板",
-      desc: "随心画，释放情绪",
+      desc: "用颜色和一句话记录今天",
+      today: "今天（{{day}}）",
+      placeholder: "写下此刻的感受…",
+      save: "保存",
+      saved: "已保存",
+      history: "最近记录",
+      noteRequired: "请先写一句话",
+    },
+    answerBook: {
+      title: "答案之书",
+      desc: "把问题交给随机的温柔",
+      placeholder: "输入一个问题…",
+      ask: "问一问",
+      answer: "答案",
+      history: "最近问答",
+      questionRequired: "请先输入问题",
+      answers: [
+        "可以。",
+        "不必急。",
+        "顺其自然。",
+        "先照顾好自己。",
+        "你已经做得很好了。",
+        "今天先放过自己。",
+        "再试一次。",
+        "慢一点没关系。",
+        "答案在路上。",
+        "相信直觉。",
+      ],
     },
     quote: {
       title: "今日解压签",
@@ -103,7 +141,6 @@ export default {
       forest: "森林",
       waves: "海浪",
     },
-    comingSoon: "此功能即将上线！",
   },
   profile: {
     checkins: "打卡天数",

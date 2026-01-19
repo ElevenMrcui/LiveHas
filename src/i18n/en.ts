@@ -38,7 +38,7 @@ export default {
   },
   tab: {
     checkIn: "Alive",
-    feed: "Square",
+    feed: "Treehole",
     tools: "Cabin",
     profile: "Mine",
   },
@@ -50,7 +50,7 @@ export default {
     continuous: "Continuous check-in {{days}} days",
     shareScript: "Share Script",
     sharePoster: "Share Poster",
-    livingIt: "LivingIt",
+    livingIt: "LiveHas",
     timeGood: "A deep breath for life.",
     quotes: [
       "Being alive is a victory in itself.",
@@ -62,6 +62,7 @@ export default {
   feed: {
     createPost: "Create Post",
     shareThoughts: "Share your thoughts...",
+    subtitle: "Give your unfamiliar self some comfort",
     addImage: "Add Image",
     post: "Post",
     noContent: "Please add some content or an image",
@@ -73,6 +74,7 @@ export default {
   },
   tools: {
     header: "Relaxation Tools",
+    comingSoon: "Coming soon",
     breath: {
       title: "Breathing",
       desc: "Deep breathing exercises to relax.",
@@ -83,9 +85,45 @@ export default {
       exhale: "Exhale...",
       ready: "Ready to breathe?",
     },
+    woodenFish: {
+      title: "Wooden Fish",
+      desc: "Tap to calm your mind",
+      tap: "Tap",
+      today: "Today",
+      total: "Total",
+      resetToday: "Reset today",
+      resetDone: "Reset done",
+    },
     canvas: {
       title: "Mood Canvas",
-      desc: "Draw your feelings.",
+      desc: "Pick a color and write a line",
+      today: "Today ({{day}})",
+      placeholder: "Write how you feel…",
+      save: "Save",
+      saved: "Saved",
+      history: "Recent",
+      noteRequired: "Write a line first",
+    },
+    answerBook: {
+      title: "Answer Book",
+      desc: "A gentle random answer",
+      placeholder: "Type a question…",
+      ask: "Ask",
+      answer: "Answer",
+      history: "Recent Q&A",
+      questionRequired: "Type a question first",
+      answers: [
+        "Yes.",
+        "Not now.",
+        "Let it be.",
+        "Take care of yourself first.",
+        "You're doing better than you think.",
+        "Give yourself a break today.",
+        "Try again.",
+        "It's okay to go slow.",
+        "The answer is on the way.",
+        "Trust your intuition.",
+      ],
     },
     quote: {
       title: "Daily Quote",
@@ -102,7 +140,6 @@ export default {
       forest: "Forest",
       waves: "Waves",
     },
-    comingSoon: "This feature will be available soon!",
   },
   profile: {
     checkins: "Check-ins",

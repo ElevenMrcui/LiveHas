@@ -6,46 +6,113 @@ import { COLORS, SPACING, FONTS, SHADOWS, RADIUS } from '../../constants/theme';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Smile, Share2, Image as ImageIcon } from 'lucide-react-native';
+import { Smile } from 'lucide-react-native';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../utils/errors';
+
+type WeekDayItem = {
+  label: string;
+  dateStr: string;
+  dayNumber: number;
+  checked: boolean;
+  isToday: boolean;
+};
+
+const toIsoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+const addDaysUtc = (d: Date, diff: number) => {
+  const next = new Date(d);
+  next.setUTCDate(next.getUTCDate() + diff);
+  return next;
+};
+
+const startOfUtcDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0));
+const endOfUtcDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 23, 59, 59, 999));
+
+const calcStreak = (checkedDays: Set<string>, todayIso: string) => {
+  let streak = 0;
+  let cursor = new Date(`${todayIso}T00:00:00.000Z`);
+  while (true) {
+    const dayStr = toIsoDay(cursor);
+    if (!checkedDays.has(dayStr)) break;
+    streak += 1;
+    cursor = addDaysUtc(cursor, -1);
+  }
+  return streak;
+};
+
+const buildLast7Days = (checkedDays: Set<string>, today: Date) => {
+  const base = startOfUtcDay(today);
+  const todayStr = toIsoDay(base);
+
+  const items: WeekDayItem[] = [];
+  for (let i = 6; i >= 0; i -= 1) {
+    const d = addDaysUtc(base, -i);
+    const dateStr = toIsoDay(d);
+    const label = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][d.getUTCDay()];
+    items.push({
+      label,
+      dateStr,
+      dayNumber: d.getUTCDate(),
+      checked: checkedDays.has(dateStr),
+      isToday: dateStr === todayStr,
+    });
+  }
+  return items;
+};
 
 export default function CheckInScreen() {
   const { t } = useTranslation();
   const toast = useToast();
   const { user } = useAuth();
   const [checkedIn, setCheckedIn] = useState(false);
+  const [streakDays, setStreakDays] = useState(0);
+  const [weekDays, setWeekDays] = useState<WeekDayItem[]>([]);
 
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     startBreathingAnimation();
-    checkTodayStatus();
+    fetchCheckinStatus();
   }, []);
 
-  const checkTodayStatus = async () => {
+  const fetchCheckinStatus = async () => {
     if (!user) return;
 
-    const today = new Date().toISOString().split('T')[0];
-    const startOfDay = `${today}T00:00:00.000Z`;
-    const endOfDay = `${today}T23:59:59.999Z`;
+    const now = new Date();
+    const today = startOfUtcDay(now);
+    const todayIso = toIsoDay(today);
+
+    const rangeStart = startOfUtcDay(addDaysUtc(today, -90));
+    const rangeEnd = endOfUtcDay(today);
 
     try {
       const { data, error } = await supabase
         .from('checkins')
-        .select('*')
+        .select('created_at')
         .eq('user_id', user.id)
-        .gte('created_at', startOfDay)
-        .lte('created_at', endOfDay)
-        .limit(1);
+        .gte('created_at', rangeStart.toISOString())
+        .lte('created_at', rangeEnd.toISOString())
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      if (data && data.length > 0) {
-        setCheckedIn(true);
-        startFadeIn();
-      }
+      const checkedDays = new Set<string>();
+      (data ?? []).forEach((row: any) => {
+        if (!row?.created_at) return;
+        checkedDays.add(toIsoDay(new Date(row.created_at)));
+      });
+
+      const isTodayChecked = checkedDays.has(todayIso);
+      const streak = calcStreak(checkedDays, todayIso);
+      const week = buildLast7Days(checkedDays, today);
+
+      setCheckedIn(isTodayChecked);
+      setStreakDays(streak);
+      setWeekDays(week);
+
+      if (isTodayChecked) startFadeIn();
     } catch (e) {
       toast.show(getErrorMessage(e, t), { type: 'error' });
     }
@@ -83,6 +150,9 @@ export default function CheckInScreen() {
       toast.show(t('common.needLogin'), { type: 'error' });
       return;
     }
+
+    if (checkedIn) return;
+
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setCheckedIn(true);
     startFadeIn();
@@ -96,43 +166,43 @@ export default function CheckInScreen() {
       });
 
       if (error) throw error;
+
+      await fetchCheckinStatus();
     } catch (error: any) {
+      setCheckedIn(false);
       toast.show(getErrorMessage(error, t), { type: 'error' });
     }
   };
 
   const renderCalendar = () => {
-    const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    const currentDay = new Date().getDay();
-
     return (
       <View style={styles.calendarContainer}>
         <Text style={styles.calendarTitle}>
-          {t('checkIn.continuous', { days: 7 })}
+          {t('checkIn.continuous', { days: streakDays })}
         </Text>
         <View style={styles.calendarRow}>
-          {days.map((d, index) => {
-             const isToday = index === currentDay;
-             const isChecked = true;
-             
-             return (
-               <View key={index} style={styles.dayItem}>
-                 <Text style={styles.dayLabel}>{d}</Text>
-                 <View style={[
-                   styles.dayCircle, 
-                   isChecked && styles.dayChecked,
-                   isToday && styles.dayToday
-                 ]}>
-                   <Text style={[
-                     styles.dayNumber, 
-                     (isChecked || isToday) && styles.dayNumberActive
-                   ]}>
-                     {12 + index}
-                   </Text>
-                 </View>
-               </View>
-             );
-          })}
+          {weekDays.map((d) => (
+            <View key={d.dateStr} style={styles.dayItem}>
+              <Text style={styles.dayLabel}>{d.label}</Text>
+              <View
+                style={[
+                  styles.dayCircle,
+                  d.checked ? styles.dayChecked : styles.dayUnchecked,
+                  d.isToday ? styles.dayToday : null,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.dayNumber,
+                    d.checked ? styles.dayNumberChecked : null,
+                    d.isToday && !d.checked ? styles.dayNumberActive : null,
+                  ]}
+                >
+                  {d.dayNumber}
+                </Text>
+              </View>
+            </View>
+          ))}
         </View>
       </View>
     );
@@ -192,16 +262,7 @@ export default function CheckInScreen() {
         </Animated.View>
 
         {/* Footer Buttons */}
-        <View style={styles.footer}>
-          <TouchableOpacity style={styles.footerButton}>
-            <Text style={styles.footerButtonText}>{t('checkIn.shareScript')}</Text>
-            <Share2 size={20} color={COLORS.text} style={{ marginLeft: 8 }} />
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.footerButton, styles.footerButtonHighlight]}>
-            <Text style={[styles.footerButtonText, { color: COLORS.primary }]}>{t('checkIn.sharePoster')}</Text>
-            <ImageIcon size={20} color={COLORS.primary} style={{ marginLeft: 8 }} />
-          </TouchableOpacity>
-        </View>
+
 
       </ScrollView>
     </SafeAreaView>
@@ -340,42 +401,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'transparent',
   },
+  dayUnchecked: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
   dayChecked: {
+    backgroundColor: COLORS.primary,
   },
   dayToday: {
-    backgroundColor: COLORS.secondary,
+    borderWidth: 2,
+    borderColor: COLORS.coral,
   },
   dayNumber: {
     fontSize: 14,
     color: COLORS.text,
   },
+  dayNumberChecked: {
+    color: COLORS.white,
+    fontWeight: 'bold',
+  },
   dayNumberActive: {
     fontWeight: 'bold',
   },
 
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '100%',
-    paddingHorizontal: SPACING.m,
-  },
-  footerButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.background,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 25,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  footerButtonHighlight: {
-    backgroundColor: COLORS.primary + '20',
-    borderColor: COLORS.primary,
-  },
-  footerButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.text,
-  },
 });

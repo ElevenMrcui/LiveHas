@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl, Text } from 'react-native';
 import { supabase } from '../../lib/supabase';
 import PostCard from '../../components/PostCard';
 import { Plus } from 'lucide-react-native';
@@ -120,6 +120,11 @@ export default function FeedScreen({ navigation }: any) {
       <FlatList
         data={posts}
         keyExtractor={(item) => item.id}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Text style={styles.subtitle}>{t('feed.subtitle')}</Text>
+          </View>
+        }
         renderItem={({ item }) => (
           <PostCard
             post={item}
@@ -148,6 +153,14 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   listContent: { padding: SPACING.m },
+  header: {
+    marginBottom: SPACING.m,
+  },
+  subtitle: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+    fontWeight: '600',
+  },
   fab: {
     position: 'absolute',
     right: SPACING.l,
